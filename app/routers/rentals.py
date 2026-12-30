@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.auth import require_api_key
 from app.db.database import get_db
 from app.db.models import RentalListing, RentalRecord
 from app.schemas import (
@@ -15,7 +16,7 @@ from app.schemas import (
 from app.services.nft_service import nft_service
 from app.services.provider_manager import AllProvidersFailedError, UnsupportedChainError
 
-router = APIRouter(tags=["NFT Rentals"])
+router = APIRouter(tags=["NFT Rentals"], dependencies=[Depends(require_api_key)])
 
 
 def _sync_expired_rentals(db: Session) -> None:

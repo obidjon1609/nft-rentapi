@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     """Application configuration loaded from environment variables."""
 
     app_name: str = "NFT Rent API (ERC-4907)"
+    api_key: str = "dev-nft-rent-key"
     database_url: str = "sqlite:///./nft_rent.db"
     alchemy_api_key: str = ""
     moralis_api_key: str = ""

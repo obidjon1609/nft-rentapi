@@ -1,8 +1,13 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
+from app.auth import require_api_key
 from app.services.nft_service import nft_service
 from app.services.provider_manager import AllProvidersFailedError, UnsupportedChainError
 
-router = APIRouter(prefix="/nfts", tags=["NFT On-Chain State"])
+router = APIRouter(
+    prefix="/nfts",
+    tags=["NFT On-Chain State"],
+    dependencies=[Depends(require_api_key)],
+)
 
 
 @router.get("/{chain}/{contract_address}/{token_id}")
