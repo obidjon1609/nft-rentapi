@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: nft-rentapi-v2
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: python -m pip install -r requirements-v2.txt
+    startCommand: python -m uvicorn app.v2_main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: API_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        value: sqlite:////tmp/nft-rent-v2.db

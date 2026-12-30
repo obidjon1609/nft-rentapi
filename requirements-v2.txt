@@ -1,0 +1,5 @@
+# Standalone v2 does not call Web3 or need the test suite.
+fastapi>=0.115,<1
+uvicorn>=0.32,<1
+sqlalchemy>=2.0,<3
+pydantic-settings>=2.6,<3

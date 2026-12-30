@@ -5,8 +5,8 @@ from app.auth import require_api_key
 from app.config import CHAIN_CONFIG
 from app.db.database import get_db
 from app.db.models import RentalListing
-from app.routers.rentals import _sync_expired_rentals
 from app.schemas import ListingResponse
+from app.services.expiry import sync_expired_rentals
 
 router = APIRouter(
     prefix="/api/v2",
@@ -41,7 +41,7 @@ def list_listings_v2(
     db: Session = Depends(get_db),
 ):
     """Paginated listings endpoint for API v2."""
-    _sync_expired_rentals(db)
+    sync_expired_rentals(db)
     query = db.query(RentalListing)
     if chain:
         query = query.filter(RentalListing.chain == chain)
@@ -50,7 +50,7 @@ def list_listings_v2(
 
     total = query.count()
     items = (
-        query.order_by(RentalListing.created_at.desc())
+        query.order_by(RentalListing.created_at.desc(), RentalListing.id.desc())
         .offset(offset)
         .limit(limit)
         .all()

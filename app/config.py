@@ -1,4 +1,7 @@
+import secrets
 from functools import lru_cache
+
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -6,7 +9,8 @@ class Settings(BaseSettings):
     """Application configuration loaded from environment variables."""
 
     app_name: str = "NFT Rent API (ERC-4907)"
-    api_key: str = "dev-nft-rent-key"
+    # Without a local .env, never expose the API using a public fallback key.
+    api_key: str = Field(default_factory=lambda: secrets.token_urlsafe(32), repr=False)
     database_url: str = "sqlite:///./nft_rent.db"
     alchemy_api_key: str = ""
     moralis_api_key: str = ""

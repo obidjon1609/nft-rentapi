@@ -13,28 +13,11 @@ from app.schemas import (
     RentPrepareResponse,
     RentalResponse,
 )
+from app.services.expiry import sync_expired_rentals
 from app.services.nft_service import nft_service
 from app.services.provider_manager import AllProvidersFailedError, UnsupportedChainError
 
 router = APIRouter(tags=["NFT Rentals"], dependencies=[Depends(require_api_key)])
-
-
-def _sync_expired_rentals(db: Session) -> None:
-    """Mark rentals whose expires_at is in the past as expired and reopen their listings."""
-    now = datetime.now(timezone.utc)
-    active_rentals = db.query(RentalRecord).filter(RentalRecord.status == "active").all()
-    changed = False
-    for rental in active_rentals:
-        expires_at = rental.expires_at
-        if expires_at.tzinfo is None:
-            expires_at = expires_at.replace(tzinfo=timezone.utc)
-        if expires_at <= now:
-            rental.status = "expired"
-            if rental.listing and rental.listing.status == "rented":
-                rental.listing.status = "active"
-            changed = True
-    if changed:
-        db.commit()
 
 
 @router.post("/listings", response_model=ListingResponse, status_code=201)
@@ -91,7 +74,7 @@ def list_listings(
     status: str | None = "active",
     db: Session = Depends(get_db),
 ):
-    _sync_expired_rentals(db)
+    sync_expired_rentals(db)
     query = db.query(RentalListing)
     if chain:
         query = query.filter(RentalListing.chain == chain)
@@ -114,7 +97,7 @@ def cancel_listing(listing_id: int, db: Session = Depends(get_db)):
 
 @router.post("/rentals/prepare", response_model=RentPrepareResponse)
 def prepare_rental(payload: RentPrepareRequest, db: Session = Depends(get_db)):
-    _sync_expired_rentals(db)
+    sync_expired_rentals(db)
     listing = db.query(RentalListing).filter(RentalListing.id == payload.listing_id).first()
     if not listing:
         raise HTTPException(status_code=404, detail="Listing not found")
@@ -199,7 +182,7 @@ def confirm_rental(payload: RentConfirmRequest, db: Session = Depends(get_db)):
 
 @router.get("/rentals/active", response_model=list[RentalResponse])
 def get_active_rentals(db: Session = Depends(get_db)):
-    _sync_expired_rentals(db)
+    sync_expired_rentals(db)
     return (
         db.query(RentalRecord)
         .filter(RentalRecord.status == "active")
